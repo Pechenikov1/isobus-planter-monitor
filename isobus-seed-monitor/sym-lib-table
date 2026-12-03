@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "seed_monitor-parts")(type "KiCad")(uri "${KIPRJMOD}/seed_monitor-parts.kicad_sym")(options "")(descr "Project symbols"))
+)

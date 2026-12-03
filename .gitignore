@@ -1,0 +1,21 @@
+# ESP-IDF
+firmware/build/
+firmware/build-*/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/dependencies.lock
+firmware/components/agisostack/AgIsoStack-plus-plus/
+firmware/*.log
+firmware/docs/preview/
+__pycache__/
+.vscode/
+
+# KiCad – локални/временни файлове
+*.kicad_prl
+*.lck
+fp-info-cache
+*-backups/
+_autosave-*
+*.bak
+isobus-seed-monitor/vector-drafts/
