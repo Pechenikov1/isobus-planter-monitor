@@ -131,6 +131,21 @@ namespace
 		CHECK_NEAR(st.areaDa, 0.56, 0.02);
 	}
 
+	void test_skip_hysteresis()
+	{
+		std::puts("аларма за пропуски: вкл. при >= X, изкл. след като пропуските излязат от прозореца");
+		Params p;
+		p.set(ParamId::AlarmWindowSeeds, 20);
+		Bench b(p);
+		auto gaps = [](std::uint8_t r, std::uint32_t n) { return !((0 == r) && (n > 40) && (n < 72) && (0 == n % 3)); };
+		b.run(7.0, gaps, NONE); // ~76 семена: в последните 20 разстояния има ~8 пропуска
+		CHECK(b.m.status().rows[0].skipAlarm);
+		CHECK(b.m.status().rows[0].skipsInWindow >= 5);
+		b.run(5.0, gaps, NONE); // още ~55 семена без пропуски
+		CHECK(!b.m.status().rows[0].skipAlarm);
+		CHECK(b.m.status().rows[0].skipsInWindow == 0);
+	}
+
 	void test_skips()
 	{
 		std::puts("всяко 10-о семе липсва в ред 3: 1 от 9 разстояния е пропуск, аларма");
@@ -170,6 +185,8 @@ namespace
 		CHECK(b.m.status().anyAlarm);
 		b.run(2.0, ALL, NONE);
 		CHECK(!b.m.status().rows[1].blocked);
+		CHECK(b.m.status().rows[1].skipsInWindow == 0); // празнината на „няма семе“ не е пропуск
+		CHECK(!b.m.status().rows[1].skipAlarm);
 
 		// TC изключва ред 6: семената спират, но аларма няма
 		b.in.sectionsKnown = true;
@@ -336,6 +353,7 @@ int main()
 {
 	test_ideal();
 	test_skips();
+	test_skip_hysteresis();
 	test_doubles();
 	test_blocked_and_sections();
 	test_no_speed();

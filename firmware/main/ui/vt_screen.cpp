@@ -204,13 +204,16 @@ namespace ui
 	{
 		const monitor::Status &st = *in.status;
 		std::vector<std::uint16_t> active;
-		for (std::uint8_t i = 0; i < rows; i++)
+		for (std::uint8_t i = 0; i < rows; i++) // първо „няма семе“ – по-сериозно
 		{
 			if (0 != (st.blockedRows & (1u << i)))
 			{
 				active.push_back(alarm_key(KIND_BLOCKED, i));
 			}
-			else if (0 != (st.skipAlarmRows & (1u << i)))
+		}
+		for (std::uint8_t i = 0; i < rows; i++)
+		{
+			if ((0 == (st.blockedRows & (1u << i))) && (0 != (st.skipAlarmRows & (1u << i))))
 			{
 				active.push_back(alarm_key(KIND_SKIPS, i));
 			}

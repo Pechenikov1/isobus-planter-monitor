@@ -11,12 +11,17 @@
 #include "ui/texts.hpp"
 #include "ui/vt_screen.hpp"
 
+#include "driver/uart.h"
 #include "esp_app_desc.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 namespace
 {
@@ -34,6 +39,42 @@ namespace
 	std::uint32_t now_ms()
 	{
 		return static_cast<std::uint32_t>(esp_timer_get_time() / 1000);
+	}
+
+	// --- Команди по серийния порт (115200): set <ключ> <стойност> | get | reset | help
+	char consoleLine[64];
+	std::size_t consoleLength = 0;
+
+	/// Чете символи без блокиране; връща true, когато има цял ред в consoleLine
+	bool console_poll()
+	{
+		std::uint8_t c = 0;
+		while (uart_read_bytes(UART_NUM_0, &c, 1, 0) > 0)
+		{
+			if (('\r' == c) || ('\n' == c))
+			{
+				if (0 != consoleLength)
+				{
+					consoleLine[consoleLength] = 0;
+					consoleLength = 0;
+					return true;
+				}
+			}
+			else if (consoleLength < sizeof(consoleLine) - 1)
+			{
+				consoleLine[consoleLength++] = static_cast<char>(c);
+			}
+		}
+		return false;
+	}
+
+	void print_params()
+	{
+		for (std::size_t i = 0; i < monitor::PARAM_COUNT; i++)
+		{
+			const monitor::ParamDef &d = monitor::PARAM_DEFS[i];
+			std::printf("  %-14s = %ld  (%ld..%ld)\n", d.nvsKey, static_cast<long>(params.get(static_cast<monitor::ParamId>(i))), static_cast<long>(d.minValue), static_cast<long>(d.maxValue));
+		}
 	}
 
 	void control_task(void *)
@@ -93,6 +134,43 @@ namespace
 					{
 						apply_param(change.id, change.value, now);
 					}
+				}
+			}
+
+			// --- команди от серийния порт
+			if (console_poll())
+			{
+				char key[24] = "";
+				long value = 0;
+				if ((2 == std::sscanf(consoleLine, "set %23s %ld", key, &value)))
+				{
+					bool found = false;
+					for (std::size_t i = 0; i < monitor::PARAM_COUNT; i++)
+					{
+						if (0 == std::strcmp(key, monitor::PARAM_DEFS[i].nvsKey))
+						{
+							apply_param(static_cast<monitor::ParamId>(i), static_cast<std::int32_t>(value), now);
+							screen.on_connected(); // полетата на терминала се обновяват с новата стойност
+							found = true;
+						}
+					}
+					if (!found)
+					{
+						std::printf("Няма параметър %s (виж get)\n", key);
+					}
+				}
+				else if (0 == std::strcmp(consoleLine, "get"))
+				{
+					print_params();
+				}
+				else if (0 == std::strcmp(consoleLine, "reset"))
+				{
+					seedMonitor.reset_counters();
+					std::printf("Броячите са нулирани\n");
+				}
+				else
+				{
+					std::printf("Команди: set <ключ> <стойност> | get | reset   (напр. set sim 1)\n");
 				}
 			}
 
@@ -259,6 +337,7 @@ extern "C" void app_main()
 
 	params = settings::load();
 	app_events::init();
+	uart_driver_install(UART_NUM_0, 256, 0, 0, nullptr, 0); // за командите по серийния порт
 	io::init(0 != params.get(monitor::ParamId::SensorActiveHigh), static_cast<std::uint32_t>(params.get(monitor::ParamId::MinGapUs)));
 
 	const char *version = esp_app_get_description()->version;

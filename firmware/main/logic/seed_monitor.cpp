@@ -342,7 +342,13 @@ namespace monitor
 			// Аларми и предупреждения на реда
 			const std::uint64_t since = std::max(r.lastSeedUs, r.activeSinceUs);
 			rs.blocked = active && (age(in.nowUs, since) > blockedUs);
-			rs.skipAlarm = active && (r.missingSum >= skipLimit);
+			if (rs.blocked)
+			{
+				r.hasPrev = false; // празнината вече е „няма семе“ – не се брои и като пропуски, когато семената тръгнат отново
+			}
+			// Хистерезис: включва се при >= X пропуска, изключва се едва при <= X/2 (иначе алармата прескача около прага)
+			const std::uint16_t skipOff = static_cast<std::uint16_t>(skipLimit / 2);
+			rs.skipAlarm = active && ((r.missingSum >= skipLimit) || (rs.skipAlarm && (r.missingSum > skipOff)));
 			rs.popLow = false;
 			rs.popHigh = false;
 			if (active && (tol > 0) && (NO_DATA != rs.populationPerDa) && (distM >= MIN_POP_ALARM_DISTANCE_M))
