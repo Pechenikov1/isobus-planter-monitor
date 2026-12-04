@@ -19,3 +19,6 @@ fp-info-cache
 _autosave-*
 *.bak
 isobus-seed-monitor/vector-drafts/
+
+# Готови релийзи (качват се в GitHub Releases)
+release/

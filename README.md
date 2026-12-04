@@ -6,13 +6,13 @@ AgIsoVirtualTerminal или терминала на трактора. Скоро
 
 *ISOBUS seed monitor for row planters: ESP32-S3, AgIsoStack++, VT + TC-SC + DM1, KiCad hardware. Documentation in Bulgarian.*
 
-![Основен екран (преглед на пула с примерни данни)](docs/screen_main.png)
+![Основният екран на AgIsoVirtualTerminal (стенд, симулация): ред 5 – гъстотата е паднала след 10 s без семе](docs/agisovt_main.png)
 
 | Папка | Съдържание |
 |---|---|
-| [`firmware/`](firmware) | Фърмуер (ESP-IDF 5.4, C++) – виж [firmware/README.md](firmware/README.md) |
+| [`firmware/`](firmware) | Фърмуер (ESP-IDF 5.4, C++) – подробно в [firmware/README.md](firmware/README.md) |
 | [`isobus-seed-monitor/`](isobus-seed-monitor) | Платка (KiCad 10): захранване 12 V, CAN/ISOBUS (MCP2562), гнезда за ESP32-S3-DevKitC-1 N16R8, аналогови входове |
-| [`docs/`](docs) | Изгледи на екраните и на схемата |
+| [`docs/`](docs) | Снимки на екраните и на схемата |
 
 ## Възможности (версия 0.1.0)
 
@@ -20,27 +20,34 @@ AgIsoVirtualTerminal или терминала на трактора. Скоро
 * За всеки ред: гъстота (семена/дка) в последните ~50 m, растения/дка, пропуски %, дублажи %, единични %.
 * Аларми: ≥ X пропуска в последните N семена, „няма семе“, няма скорост, нисък вакуум, спрял вал на дисковете (и като DM1).
 * Task Controller: по една секция на ред – алармите следят само включените редове, картата на покритието показва реално засятото.
-* Симулация без сензори и без трактор – за проба на терминала.
+* Всички настройки – от терминала или по серийния порт (`get` / `set` / `reset`).
+* Симулация без сензори и без трактор – за проба на терминала и стенд.
 
-| Таблица | Аларма | 24 реда |
+| Аларма (AgIsoVT) | Таблица по редове | 24 реда |
 |---|---|---|
-| ![](docs/screen_table.png) | ![](docs/screen_alarm.png) | ![](docs/screen_24_rows.png) |
-
-## Състояние
-
-* Фърмуерът се компилира с ESP-IDF 5.4.5; VT пуловете минават проверката на структурата; тестовете на логиката се пускат в GitHub Actions.
-* Предстои: входовете за сензорите за семена (след измерване на сигнала им), платката (PCB), проба на стенд и на полето.
+| ![](docs/agisovt_alarm.png) | ![](docs/screen_table.png) | ![](docs/screen_24_rows.png) |
 
 ## Бърз старт
 
-```powershell
-cd firmware
-powershell -ExecutionPolicy Bypass -File tools\build.ps1             # Windows, ESP-IDF в C:\Espressif
-```
+1. Свалете `planter-monitor-<версия>-full-0x0.bin` от [Releases](https://github.com/Pechenikov1/isobus-planter-monitor/releases).
+2. Запишете го на развойната платка (гнездо „COM“):
+   `python -m esptool --chip esp32s3 -p COM3 -b 460800 write_flash 0x0 planter-monitor-v0.1.0-beta-full-0x0.bin`
+3. Свържете CAN_H/CAN_L към шината (за стенд – джъмпер JP1 = 120 Ω), пуснете терминала – екранът се зарежда сам.
+4. Задайте в НАСТРОЙКИ брой редове, междуредие и сеитбена норма. За проба без сензори – отметка „Симулация“.
 
-```bash
-cd firmware && bash tools/setup_agisostack.sh && idf.py set-target esp32s3 build   # Linux
-```
+Компилиране от изходния код – виж [firmware/README.md](firmware/README.md).
+
+## Състояние
+
+* **0.1.0-beta** – пробвана на стенд (ESP32-S3 N16R8 + AgIsoVirtualTerminal 1.7.0, симулация): екранът, алармите и настройките работят.
+* Тестовете на логиката, проверката на пуловете и компилацията минават в GitHub Actions при всеки commit.
+* Предстои: входовете за сензорите за семена (след измерване на сигнала им), проба с AgOpenGPS TC, платката (PCB), поле.
+
+## Безопасност на стенда
+
+USB-CAN адаптерите без изолация (напр. InnoMaker USB2CAN) свързват масата на компютъра с GND на шината. Свързвайте масата на
+едно място, захранвайте платката и шината от един източник и включвайте проводниците при изключено 12 V; най-сигурно – изолиран
+адаптер или USB изолатор.
 
 ## Лиценз
 
