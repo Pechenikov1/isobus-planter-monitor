@@ -25,6 +25,7 @@ namespace io
 		std::uint64_t lastEdgeUs[board::SEED_PINS.size()] = {};
 		std::atomic<std::uint32_t> minGap{ 1000 };
 		std::atomic<std::uint32_t> dropped{ 0 };
+		std::atomic<std::uint32_t> pulses[board::SEED_PINS.size()];
 		std::atomic<std::uint32_t> shaftCount{ 0 };
 		std::uint64_t lastShaftUs = 0;
 
@@ -42,6 +43,7 @@ namespace io
 				return; // трептене на сензора – същото семе
 			}
 			lastEdgeUs[row] = t;
+			pulses[row].fetch_add(1, std::memory_order_relaxed);
 			const SeedEvent event{ row, t };
 			BaseType_t woken = pdFALSE;
 			if (pdTRUE != xQueueSendFromISR(seedQueue, &event, &woken))
@@ -146,6 +148,11 @@ namespace io
 	std::uint32_t dropped_seeds()
 	{
 		return dropped.load();
+	}
+
+	std::uint32_t pulse_count(std::uint8_t row)
+	{
+		return (row < board::SEED_PINS.size()) ? pulses[row].load(std::memory_order_relaxed) : 0u;
 	}
 
 	std::uint32_t shaft_pulses()

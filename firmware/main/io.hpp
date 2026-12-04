@@ -30,6 +30,9 @@ namespace io
 	/// Брой загубени семена (препълнена опашка) – за диагностика
 	std::uint32_t dropped_seeds();
 
+	/// Брой приети импулси на вход row от старта (за проба на сензорите)
+	std::uint32_t pulse_count(std::uint8_t row);
+
 	/// Брояч на импулсите от вала (нараства)
 	std::uint32_t shaft_pulses();
 

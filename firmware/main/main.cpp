@@ -40,8 +40,9 @@ namespace
 	{
 		const texts::Lang lang = (0 == params.get(monitor::ParamId::Language)) ? texts::Lang::Bg : texts::Lang::En;
 		const std::uint8_t rows = static_cast<std::uint8_t>(params.get(monitor::ParamId::RowCount));
-		monitor::SeedMonitor seedMonitor(params);
-		monitor::SeedSim sim;
+		// Обектите на анализа (~18 kB за 24 реда) са в статичната памет, не в стека на задачата
+		static monitor::SeedMonitor seedMonitor(params);
+		static monitor::SeedSim sim;
 		sim.set_params(params);
 		ui::VtScreen screen(lang, rows, poolRows);
 		ui::Sink &vt = isobus_app::vt_sink();
@@ -140,6 +141,7 @@ namespace
 				}
 			}
 
+			in.nowUs = static_cast<std::uint64_t>(esp_timer_get_time()); // след семената от опашката – никое не е „в бъдещето“
 			seedMonitor.update(in);
 			const monitor::Status &st = seedMonitor.status();
 
@@ -226,6 +228,17 @@ namespace
 					         static_cast<unsigned>(r.fillPct10),
 					         static_cast<unsigned long>(r.totalSeeds));
 				}
+				ESP_LOGI(TAG,
+				         "Импулси на входовете 1-8: %lu %lu %lu %lu %lu %lu %lu %lu, вал: %lu",
+				         static_cast<unsigned long>(io::pulse_count(0)),
+				         static_cast<unsigned long>(io::pulse_count(1)),
+				         static_cast<unsigned long>(io::pulse_count(2)),
+				         static_cast<unsigned long>(io::pulse_count(3)),
+				         static_cast<unsigned long>(io::pulse_count(4)),
+				         static_cast<unsigned long>(io::pulse_count(5)),
+				         static_cast<unsigned long>(io::pulse_count(6)),
+				         static_cast<unsigned long>(io::pulse_count(7)),
+				         static_cast<unsigned long>(io::shaft_pulses()));
 				isobus_app::log_bus_diagnostics();
 			}
 

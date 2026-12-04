@@ -20,6 +20,12 @@ namespace monitor
 			return static_cast<std::uint16_t>((part * 1000u + whole / 2u) / whole);
 		}
 
+		/// Изминало време; семе с време след „сега“ (дошло след прочитането на часовника) е на възраст 0
+		std::uint64_t age(std::uint64_t now, std::uint64_t t)
+		{
+			return (now > t) ? (now - t) : 0u;
+		}
+
 		std::uint16_t clamp_u16(double v)
 		{
 			if (v < 0.0)
@@ -278,7 +284,7 @@ namespace monitor
 			}
 			r.active = active;
 			rs.active = active;
-			rs.seeding = (i < rowCount) && (0 != r.lastSeedUs) && ((in.nowUs - r.lastSeedUs) < SEEDING_RECENT_US);
+			rs.seeding = (i < rowCount) && (0 != r.lastSeedUs) && (age(in.nowUs, r.lastSeedUs) < SEEDING_RECENT_US);
 
 			if (active)
 			{
@@ -335,7 +341,7 @@ namespace monitor
 
 			// Аларми и предупреждения на реда
 			const std::uint64_t since = std::max(r.lastSeedUs, r.activeSinceUs);
-			rs.blocked = active && ((in.nowUs - since) > blockedUs);
+			rs.blocked = active && (age(in.nowUs, since) > blockedUs);
 			rs.skipAlarm = active && (r.missingSum >= skipLimit);
 			rs.popLow = false;
 			rs.popHigh = false;
@@ -397,8 +403,8 @@ namespace monitor
 		st.avgSingulationPct10 = (0 != ratioN) ? static_cast<std::uint16_t>(singSum / ratioN) : NO_DATA;
 
 		// Падат семена, а няма скорост
-		const bool seedsRecently = (0 != lastAnySeedUs) && ((in.nowUs - lastAnySeedUs) < 2000000u);
-		st.noSpeed = seedsRecently && !in.speedValid && ((in.nowUs - lastSpeedValidUs) > NO_SPEED_ALARM_US);
+		const bool seedsRecently = (0 != lastAnySeedUs) && (age(in.nowUs, lastAnySeedUs) < 2000000u);
+		st.noSpeed = seedsRecently && !in.speedValid && (age(in.nowUs, lastSpeedValidUs) > NO_SPEED_ALARM_US);
 
 		// Вакуум (само ако е зададен праг)
 		st.vacuumPa = in.vacuumPa;
@@ -413,7 +419,7 @@ namespace monitor
 		{
 			vacuumBadSinceUs = in.nowUs;
 		}
-		st.vacuumLow = vacuumBad && ((in.nowUs - vacuumBadSinceUs) >= VACUUM_ALARM_US);
+		st.vacuumLow = vacuumBad && (age(in.nowUs, vacuumBadSinceUs) >= VACUUM_ALARM_US);
 
 		// Вал: очакван интервал между импулсите при тази скорост, аларма след 3 интервала (поне 3 s)
 		st.driveStopped = false;
@@ -422,7 +428,7 @@ namespace monitor
 			const double mmPerPulse = spacingRefMm * holes * 10.0 / ppr10;
 			const double expectedUs = mmPerPulse / speedMmPerUs;
 			const double limitUs = std::max(3.0e6, 3.0 * expectedUs);
-			st.driveStopped = static_cast<double>(in.nowUs - lastShaftChangeUs) > limitUs;
+			st.driveStopped = static_cast<double>(age(in.nowUs, lastShaftChangeUs)) > limitUs;
 		}
 		if (!st.working)
 		{
